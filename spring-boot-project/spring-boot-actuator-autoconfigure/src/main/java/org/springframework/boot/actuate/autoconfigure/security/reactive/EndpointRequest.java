@@ -116,6 +116,20 @@ public final class EndpointRequest {
 	}
 
 	/**
+	 * Return the given user supplied path normalized so that it has no trailing slashes.
+	 * @param path the path to normalize
+	 * @return the path without trailing slashes
+	 */
+	private static String withoutTrailingSlash(String path) {
+		Assert.hasText(path, "'path' must not be empty");
+		String normalizedPath = path;
+		while (normalizedPath.endsWith("/")) {
+			normalizedPath = normalizedPath.substring(0, normalizedPath.length() - 1);
+		}
+		return normalizedPath;
+	}
+
+	/**
 	 * Base class for supported request matchers.
 	 */
 	private abstract static class AbstractWebExchangeMatcher<T> extends ApplicationContextServerWebExchangeMatcher<T> {
@@ -141,6 +155,15 @@ public final class EndpointRequest {
 				}
 			}
 			return false;
+		}
+
+		protected final ServerWebExchangeMatcher getLinksMatcher(String basePath) {
+			return new PathPatternParserServerWebExchangeMatcher(getLinksPath(basePath));
+		}
+
+		private String getLinksPath(String basePath) {
+			String linksPath = withoutTrailingSlash(basePath);
+			return StringUtils.hasText(linksPath) ? linksPath : "/";
 		}
 
 	}
@@ -217,7 +240,7 @@ public final class EndpointRequest {
 			streamPaths(this.excludes, pathMappedEndpoints).forEach(paths::remove);
 			List<ServerWebExchangeMatcher> delegateMatchers = getDelegateMatchers(paths);
 			if (this.includeLinks && StringUtils.hasText(pathMappedEndpoints.getBasePath())) {
-				delegateMatchers.add(new PathPatternParserServerWebExchangeMatcher(pathMappedEndpoints.getBasePath()));
+				delegateMatchers.add(getLinksMatcher(pathMappedEndpoints.getBasePath()));
 			}
 			if (delegateMatchers.isEmpty()) {
 				return EMPTY_MATCHER;
@@ -252,7 +275,8 @@ public final class EndpointRequest {
 		private List<ServerWebExchangeMatcher> getDelegateMatchers(Set<String> paths) {
 			return paths.stream().map((path) -> {
 				Assert.notNull(path, "'path' must not be null");
-				return new PathPatternParserServerWebExchangeMatcher(path + "/**");
+				String pattern = withoutTrailingSlash(path) + "/**";
+				return new PathPatternParserServerWebExchangeMatcher(pattern);
 			}).collect(Collectors.toList());
 		}
 
@@ -281,7 +305,7 @@ public final class EndpointRequest {
 
 		private ServerWebExchangeMatcher createDelegate(WebEndpointProperties properties) {
 			if (StringUtils.hasText(properties.getBasePath())) {
-				return new PathPatternParserServerWebExchangeMatcher(properties.getBasePath());
+				return getLinksMatcher(properties.getBasePath());
 			}
 			return EMPTY_MATCHER;
 		}

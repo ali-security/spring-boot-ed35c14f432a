@@ -127,6 +127,60 @@ class EndpointRequestTests {
 	}
 
 	@Test
+	void toLinksWhenBasePathIsSlashShouldNotMatch() {
+		ServerWebExchangeMatcher matcher = EndpointRequest.toLinks();
+		RequestMatcherAssert assertMatcher = assertMatcher(matcher, "/");
+		assertMatcher.doesNotMatch("/actuator/foo");
+		assertMatcher.doesNotMatch("/actuator/bar");
+		assertMatcher.doesNotMatch("/");
+	}
+
+	@Test
+	void toLinksWhenBasePathHasTrailingSlashesShouldMatchLinks() {
+		ServerWebExchangeMatcher matcher = EndpointRequest.toLinks();
+		RequestMatcherAssert assertMatcher = assertMatcher(matcher, "/actuator//");
+		assertMatcher.matches("/actuator");
+		assertMatcher.matches("/actuator/");
+		assertMatcher.doesNotMatch("/actuator/foo");
+	}
+
+	@Test
+	void toAnyEndpointWhenBasePathHasTrailingSlashShouldMatchLinks() {
+		ServerWebExchangeMatcher matcher = EndpointRequest.toAnyEndpoint();
+		RequestMatcherAssert assertMatcher = assertMatcher(matcher, "/actuator/");
+		assertMatcher.matches("/actuator");
+		assertMatcher.matches("/actuator/");
+	}
+
+	@Test
+	void toEndpointWhenPathMappedWithTrailingSlashShouldMatchEndpointPath() {
+		ServerWebExchangeMatcher matcher = EndpointRequest.to("foo");
+		List<ExposableEndpoint<?>> endpoints = new ArrayList<>();
+		endpoints.add(mockEndpoint(EndpointId.of("foo"), "foo/"));
+		RequestMatcherAssert assertMatcher = assertMatcher(matcher,
+				new PathMappedEndpoints("/actuator", () -> endpoints));
+		assertMatcher.matches("/actuator/foo");
+		assertMatcher.matches("/actuator/foo/");
+		assertMatcher.matches("/actuator/foo/baz");
+		assertMatcher.doesNotMatch("/actuator/bar");
+	}
+
+	@Test
+	void toAnyEndpointWhenPathMappedWithMultipleTrailingSlashesShouldMatchEndpointPath() {
+		ServerWebExchangeMatcher matcher = EndpointRequest.toAnyEndpoint();
+		List<ExposableEndpoint<?>> endpoints = new ArrayList<>();
+		endpoints.add(mockEndpoint(EndpointId.of("foo"), "foo"));
+		endpoints.add(mockEndpoint(EndpointId.of("bar"), "bar//"));
+		RequestMatcherAssert assertMatcher = assertMatcher(matcher,
+				new PathMappedEndpoints("/actuator", () -> endpoints));
+		assertMatcher.matches("/actuator/foo");
+		assertMatcher.matches("/actuator/bar");
+		assertMatcher.matches("/actuator/bar/");
+		assertMatcher.matches("/actuator/bar/baz");
+		assertMatcher.doesNotMatch("/actuator/baz");
+	}
+
+	@Test
 	void excludeByClassShouldNotMatchExcluded() {
 		ServerWebExchangeMatcher matcher = EndpointRequest.toAnyEndpoint().excluding(FooEndpoint.class,
 				BazServletEndpoint.class);
