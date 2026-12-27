@@ -16,7 +16,6 @@
 
 package org.springframework.boot.build;
 
-import org.asciidoctor.gradle.jvm.AsciidoctorJPlugin;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.plugins.JavaBasePlugin;
@@ -33,7 +32,6 @@ import org.gradle.api.publish.maven.plugins.MavenPublishPlugin;
  * {@link MavenPublishingConventions} are applied.
  *
  * When the {@link AsciidoctorJPlugin} is applied, the conventions in
- * {@link AsciidoctorConventions} are applied.
  *
  * @author Andy Wilkinson
  * @author Christoph Dreis
@@ -45,7 +43,6 @@ public class ConventionsPlugin implements Plugin<Project> {
 	public void apply(Project project) {
 		new JavaConventions().apply(project);
 		new MavenPublishingConventions().apply(project);
-		new AsciidoctorConventions().apply(project);
 		new KotlinConventions().apply(project);
 	}
 
